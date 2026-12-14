@@ -9,7 +9,7 @@ description = "Ogbon's server SDK for Python: check Agent protection tokens, rep
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["httpx>=0.25,<1"]
 keywords = ["ogbon", "bot protection", "ai agents", "fraud", "security"]
 classifiers = [

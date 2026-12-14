@@ -4,7 +4,7 @@ Ogbon's server SDK for Python. It checks the tokens Ogbon's browser and mobile S
 the account, logs the person in or takes the payment when Ogbon allows it.
 
 - Docs: https://docs.ogbon.com/sdks/python
-- Python 3.9 and later. Sync and async clients. Helpers for Flask, Django and FastAPI.
+- Python 3.10 and later. Sync and async clients. Helpers for Flask, Django and FastAPI.
 
 ## Install
 
