@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ogbon"
+version = "1.0.0"
+description = "Ogbon's server SDK for Python: check Agent protection tokens, report challenge outcomes and verify webhooks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = ["httpx>=0.25,<1"]
+keywords = ["ogbon", "bot protection", "ai agents", "fraud", "security"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Framework :: Django",
+  "Framework :: Flask",
+  "Framework :: FastAPI",
+  "Topic :: Security",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "flask>=3", "fastapi>=0.110", "django>=4.2", "mypy>=1.10"]
+
+[project.urls]
+Documentation = "https://docs.ogbon.com/sdks/python"
+Source = "https://github.com/ogbonhq/ogbon-python"
+Issues = "https://github.com/ogbonhq/ogbon-python/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ogbon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+strict = true
+files = ["src/ogbon"]
+ignore_missing_imports = true
