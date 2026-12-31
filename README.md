@@ -79,6 +79,16 @@ from ogbon import webhooks
 event = webhooks.verify(request.body, request.headers["Ogbon-Signature"], os.environ["OGBON_WEBHOOK_SECRET"])
 ```
 
+## Link the devices behind one attack
+
+Pass `links` with a number that says who someone is, such as a phone, student or application number. Ogbon uses it to find
+the other devices in the same attack. The value is scrambled with your secret key before it leaves your server, so Ogbon
+can match it but not read it. [Read the guide](https://ogbon.com/docs/guides/linking).
+
+```python
+ogbon.check(token=token, action="signup", email=email, ip=ip, links={"phone": phone})
+```
+
 ## Testing
 
 With a test secret key (`ogb_sec_test_...`), emails containing `+block@` get `block` and emails containing

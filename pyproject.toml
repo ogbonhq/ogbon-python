@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ogbon"
-version = "1.0.0"
+version = "1.1.0"
 description = "Ogbon's server SDK for Python: check Agent protection tokens, report challenge outcomes and verify webhooks."
 readme = "README.md"
 license = "MIT"
