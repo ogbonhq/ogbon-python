@@ -36,6 +36,13 @@ def test_verdict_sends_the_request_and_maps_the_answer(client, fake):
     assert req["body"] == {"token": "otk_1", "action": "signup", "email": "ada@example.com", "ip": "102.89.23.4"}
 
 
+def test_links_are_scrambled_before_they_leave_the_server(client, fake):
+    client.verdict(token="otk_1", links={"phone": "+234 (801) 000-0001", "student_number": " ST-113  É ", "promo_code": "", "company": None})
+    assert fake.requests[0]["body"] == {"token": "otk_1", "links": {"phone": "ab9fbad1473659f0e8dd42c06cd67ce0a32e160a118f26df2d626f57824de9e2", "student_number": "dbfc7e51662cb7ec22debbc33179a40ca5213dc9bd9ee3715712b1014fd39bc5"}}
+    client.check(token="otk_1", links={"phone": None})
+    assert fake.requests[1]["body"] == {"token": "otk_1"}
+
+
 def test_test_emails_give_block_and_challenge(client):
     assert client.verdict(token="t", email="a+block@example.com").blocked
     assert client.verdict(token="t", email="a+challenge@example.com").challenged

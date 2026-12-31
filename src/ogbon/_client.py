@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
-from typing import Any, Dict, Optional
+import re
+from typing import Any, Dict, Mapping, Optional
 from urllib.parse import quote
 
 import httpx
@@ -83,6 +86,19 @@ def _raise_for(response: httpx.Response) -> Dict[str, Any]:
     raise APIError(message, code=code, status=status)
 
 
+def _tidy(name: str, value: Any) -> str:
+    """The same value written two ways, such as ``ST-113`` and ``st-113 ``, should match."""
+    text = "" if value is None else " ".join(str(value).lower().split())
+    return re.sub(r"[\s().-]", "", text) if name.startswith("phone") and re.fullmatch(r"[+\d\s().-]+", text) else text
+
+
+def _scramble_links(links: Optional[Mapping[str, Any]], secret_key: str) -> Optional[Dict[str, str]]:
+    """Scrambles each value with the secret key, so it leaves your server as something Ogbon can match but not read."""
+    given = {name: _tidy(name, value) for name, value in (links or {}).items()}
+    out = {name: hmac.new(secret_key.encode(), value.encode(), hashlib.sha256).hexdigest() for name, value in given.items() if value}
+    return out or None
+
+
 def _verdict_body(
     token: Optional[str],
     action: Optional[str],
@@ -92,6 +108,7 @@ def _verdict_body(
     user_agent: Optional[str],
     params: Any,
     card_hash: Optional[str],
+    links: Optional[Dict[str, str]],
 ) -> Dict[str, Any]:
     return _clean(
         {
@@ -103,6 +120,7 @@ def _verdict_body(
             "user_agent": user_agent,
             "params": params,
             "card_hash": card_hash,
+            "links": links,
         }
     )
 
@@ -196,9 +214,15 @@ class Ogbon(_Base):
         user_agent: Optional[str] = None,
         params: Any = None,
         card_hash: Optional[str] = None,
+        links: Optional[Mapping[str, Any]] = None,
     ) -> Verdict:
-        """Ask Ogbon for a verdict. Raises :class:`OgbonError` if Ogbon can't answer."""
-        body = _verdict_body(token, action, email, ip, path, user_agent, params, card_hash)
+        """Ask Ogbon for a verdict. Raises :class:`OgbonError` if Ogbon can't answer.
+
+        ``links`` says who the request is about, such as ``{"phone": "+234 801 000 0001"}`` or ``{"student_number": "ST-113"}``.
+        Up to five, with names you choose. Ogbon uses them to link the devices behind one attack. Each value is scrambled
+        with your secret key before it is sent, so Ogbon can match values but never sees them.
+        """
+        body = _verdict_body(token, action, email, ip, path, user_agent, params, card_hash, _scramble_links(links, self._secret_key))
         return Verdict.from_api(self._post("/protect/verdicts", body))
 
     def check(
@@ -213,6 +237,7 @@ class Ogbon(_Base):
         params: Any = None,
         card_hash: Optional[str] = None,
         require_token: bool = True,
+        links: Optional[Mapping[str, Any]] = None,
     ) -> Verdict:
         """Ask Ogbon for a verdict without ever raising.
 
@@ -223,7 +248,7 @@ class Ogbon(_Base):
             return Verdict.fallback_to_challenge("missing_token")
         try:
             return self.verdict(
-                token=token, action=action, email=email, ip=ip, path=path, user_agent=user_agent, params=params, card_hash=card_hash
+                token=token, action=action, email=email, ip=ip, path=path, user_agent=user_agent, params=params, card_hash=card_hash, links=links
             )
         except OgbonError as exc:
             return Verdict.fallback_to_challenge(_reason_for(exc))
@@ -306,8 +331,9 @@ class AsyncOgbon(_Base):
         user_agent: Optional[str] = None,
         params: Any = None,
         card_hash: Optional[str] = None,
+        links: Optional[Mapping[str, Any]] = None,
     ) -> Verdict:
-        body = _verdict_body(token, action, email, ip, path, user_agent, params, card_hash)
+        body = _verdict_body(token, action, email, ip, path, user_agent, params, card_hash, _scramble_links(links, self._secret_key))
         return Verdict.from_api(await self._post("/protect/verdicts", body))
 
     async def check(
@@ -322,12 +348,13 @@ class AsyncOgbon(_Base):
         params: Any = None,
         card_hash: Optional[str] = None,
         require_token: bool = True,
+        links: Optional[Mapping[str, Any]] = None,
     ) -> Verdict:
         if require_token and not token:
             return Verdict.fallback_to_challenge("missing_token")
         try:
             return await self.verdict(
-                token=token, action=action, email=email, ip=ip, path=path, user_agent=user_agent, params=params, card_hash=card_hash
+                token=token, action=action, email=email, ip=ip, path=path, user_agent=user_agent, params=params, card_hash=card_hash, links=links
             )
         except OgbonError as exc:
             return Verdict.fallback_to_challenge(_reason_for(exc))
